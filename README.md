@@ -63,6 +63,9 @@ Then right-click a **Boombox** with the disc to play it, or drop discs into an *
 
 Long links are fine; if a link cannot be used, the game tells you why.
 
+Links are resolved **on your client**, so the server does not need internet access or any extra
+configuration — only the player's computer has to reach the source.
+
 ### Editing a disc
 
 Right-click an **etched disc** in your hand:
@@ -170,6 +173,9 @@ Etched позволяет делать собственные музыкальн
 - Обычные пластинки Minecraft тоже подходят для бумбокса, альбом-джукбокса и вагонетки.
 
 Длинные ссылки подходят; если ссылку использовать нельзя, игра объяснит причину.
+
+Ссылки разрешаются **на клиенте**, поэтому серверу не нужен интернет или дополнительные настройки —
+достаточно, чтобы источник был доступен с компьютера игрока.
 
 ### Редактирование пластинки
 

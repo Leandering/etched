@@ -1,11 +1,8 @@
 package gg.moonflower.etched.common.entity;
 
 import gg.moonflower.etched.api.record.PlayableRecord;
-import gg.moonflower.etched.api.sound.SoundTracker;
 import gg.moonflower.etched.core.registry.EtchedEntities;
 import gg.moonflower.etched.core.registry.EtchedItems;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -33,6 +30,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import org.jspecify.annotations.Nullable;
+import gg.moonflower.etched.common.ClientBridge;
 
 /**
  * @author Ocelot
@@ -78,11 +76,8 @@ public class MinecartJukebox extends AbstractMinecart implements WorldlyContaine
     public void tick() {
         super.tick();
         if (this.level().isClientSide()) {
-            if (this.random.nextInt(6) == 0) {
-                SoundInstance instance = SoundTracker.getEntitySound(this.getId());
-                if (instance != null && Minecraft.getInstance().getSoundManager().isActive(instance)) {
-                    this.level().addParticle(ParticleTypes.NOTE, this.getX(), this.getY() + 1.2D, this.getZ(), this.random.nextInt(25) / 24D, 0, 0);
-                }
+            if (this.random.nextInt(6) == 0 && ClientBridge.isEntitySoundPlaying(this)) {
+                this.level().addParticle(ParticleTypes.NOTE, this.getX(), this.getY() + 1.2D, this.getZ(), this.random.nextInt(25) / 24D, 0, 0);
             }
         }
     }

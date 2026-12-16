@@ -52,5 +52,7 @@
   "screen.etched.edit_music_disc.part_disc": "Disc",
   "screen.etched.edit_music_disc.part_label_1": "Label 1",
   "screen.etched.edit_music_disc.part_label_2": "Label 2",
-  "screen.etched.edit_music_disc.preview": "Preview"
+  "screen.etched.edit_music_disc.preview": "Preview",
+  "sound_source.etched.youtube": "YouTube",
+  "sound_source.etched.youtube.requesting": "Resolving YouTube link"
 }

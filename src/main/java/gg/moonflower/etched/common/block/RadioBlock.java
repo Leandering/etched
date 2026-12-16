@@ -1,14 +1,11 @@
 package gg.moonflower.etched.common.block;
 
 import com.mojang.serialization.MapCodec;
-import gg.moonflower.etched.api.sound.SoundTracker;
 import gg.moonflower.etched.common.blockentity.RadioBlockEntity;
 import gg.moonflower.etched.common.menu.RadioMenu;
 import gg.moonflower.etched.core.Etched;
 import gg.moonflower.etched.core.registry.EtchedBlocks;
 import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -43,6 +40,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jspecify.annotations.Nullable;
+import gg.moonflower.etched.common.ClientBridge;
 
 public class RadioBlock extends BaseEntityBlock {
 
@@ -184,10 +182,7 @@ public class RadioBlock extends BaseEntityBlock {
             return;
         }
 
-        // TODO(fabric): vanilla no longer exposes the playing jukebox songs map, so Etched tracks its own sounds
-        Minecraft minecraft = Minecraft.getInstance();
-        SoundInstance sound = SoundTracker.getBlockSound(pos);
-        if (sound != null && minecraft.getSoundManager().isActive(sound)) {
+        if (ClientBridge.isBlockSoundPlaying(pos)) {
             level.addParticle(ParticleTypes.NOTE, pos.getX() + 0.5D, pos.getY() + 0.7D, pos.getZ() + 0.5D, random.nextInt(25) / 24D, 0, 0);
         }
     }

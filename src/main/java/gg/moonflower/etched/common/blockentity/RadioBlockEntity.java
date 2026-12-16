@@ -1,6 +1,5 @@
 package gg.moonflower.etched.common.blockentity;
 
-import gg.moonflower.etched.api.sound.SoundTracker;
 import gg.moonflower.etched.common.block.RadioBlock;
 import gg.moonflower.etched.core.registry.EtchedBlocks;
 import net.minecraft.core.BlockPos;
@@ -20,6 +19,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 import java.util.Objects;
+import gg.moonflower.etched.common.ClientBridge;
 
 /**
  * @author Ocelot
@@ -36,7 +36,7 @@ public class RadioBlockEntity extends BlockEntity implements Clearable {
     public static void tickClient(Level level, BlockPos pos, BlockState state, RadioBlockEntity blockEntity) {
         if (!blockEntity.loaded) {
             blockEntity.loaded = true;
-            SoundTracker.playRadio(blockEntity.url, state, level, pos);
+            ClientBridge.playRadio(blockEntity.url, state, level, pos);
         }
 
         if (blockEntity.isPlaying()) {
@@ -51,7 +51,7 @@ public class RadioBlockEntity extends BlockEntity implements Clearable {
         super.loadAdditional(input);
         this.url = input.getString("Url").orElse(null);
         if (this.loaded && this.level != null && this.level.isClientSide()) {
-            SoundTracker.playRadio(this.url, this.getBlockState(), this.level, this.getBlockPos());
+            ClientBridge.playRadio(this.url, this.getBlockState(), this.level, this.getBlockPos());
         }
     }
 
@@ -78,7 +78,7 @@ public class RadioBlockEntity extends BlockEntity implements Clearable {
     public void clearContent() {
         this.url = null;
         if (this.level != null && this.level.isClientSide()) {
-            SoundTracker.playRadio(this.url, this.getBlockState(), this.level, this.getBlockPos());
+            ClientBridge.playRadio(this.url, this.getBlockState(), this.level, this.getBlockPos());
         }
     }
 
@@ -106,7 +106,7 @@ public class RadioBlockEntity extends BlockEntity implements Clearable {
         super.setRemoved();
         // Stop the client sound when the block is broken/replaced instead of letting it play on.
         if (this.level != null && this.level.isClientSide()) {
-            SoundTracker.stopBlockSound(this.worldPosition);
+            ClientBridge.stopBlockSound(this.worldPosition);
         }
     }
 }

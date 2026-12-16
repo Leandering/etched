@@ -50,5 +50,7 @@
   "screen.etched.edit_music_disc.part_disc": "Диск",
   "screen.etched.edit_music_disc.part_label_1": "Ярлык 1",
   "screen.etched.edit_music_disc.part_label_2": "Ярлык 2",
-  "screen.etched.edit_music_disc.preview": "Предпросмотр"
+  "screen.etched.edit_music_disc.preview": "Предпросмотр",
+  "sound_source.etched.youtube": "YouTube",
+  "sound_source.etched.youtube.requesting": "Получаем ссылку YouTube"
 }

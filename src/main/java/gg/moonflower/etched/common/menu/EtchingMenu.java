@@ -1,12 +1,7 @@
 package gg.moonflower.etched.common.menu;
 
-import com.google.common.cache.Cache;
-import com.google.common.cache.CacheBuilder;
-import com.google.common.collect.ImmutableSet;
 import gg.moonflower.etched.api.record.PlayableRecord;
 import gg.moonflower.etched.api.record.TrackData;
-import gg.moonflower.etched.api.sound.download.SoundDownloadSource;
-import gg.moonflower.etched.api.sound.download.SoundSourceManager;
 import gg.moonflower.etched.common.component.DiscAppearanceComponent;
 import gg.moonflower.etched.common.component.MusicLabelComponent;
 import gg.moonflower.etched.common.component.MusicTrackComponent;
@@ -37,8 +32,6 @@ import java.net.*;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
-import java.util.concurrent.TimeUnit;
-import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 import java.util.List;
 
@@ -49,17 +42,6 @@ public class EtchingMenu extends AbstractContainerMenu implements UrlMenu {
 
     public static final Identifier EMPTY_SLOT_MUSIC_DISC = Etched.etchedPath("slot/empty_music_disc");
     public static final Identifier EMPTY_SLOT_MUSIC_LABEL = Etched.etchedPath("slot/empty_music_label");
-    private static final Pattern CONTENT_TYPE_PATTERN = Pattern.compile("\\s*;\\s*");
-    private static final Cache<String, CompletableFuture<TrackData[]>> DATA_CACHE = CacheBuilder.newBuilder().expireAfterWrite(15, TimeUnit.MINUTES).build();
-    private static final boolean IGNORE_CACHE = false;
-    private static final Set<String> VALID_FORMATS;
-
-    static {
-        ImmutableSet.Builder<String> builder = new ImmutableSet.Builder<>();
-        builder.add("audio/wav", "audio/x-wav", "audio/opus", "application/ogg", "audio/ogg", "audio/mpeg", "audio/mp3", "application/octet-stream", "application/binary");
-        VALID_FORMATS = builder.build();
-    }
-
     private final ContainerLevelAccess access;
     private final DataSlot labelIndex;
     private final Slot discSlot;
@@ -69,6 +51,9 @@ public class EtchingMenu extends AbstractContainerMenu implements UrlMenu {
     private final Container result;
     private final Player player;
     private String url;
+    private String clientArtist = "";
+    private String clientTitle = "";
+    private boolean clientValidated;
     private int urlId;
     private long lastSoundTime;
     private CompletableFuture<?> currentRequest;
@@ -156,68 +141,6 @@ public class EtchingMenu extends AbstractContainerMenu implements UrlMenu {
         }
 
         this.addDataSlot(this.labelIndex);
-    }
-
-    private static void checkStatus(String url) throws IOException, URISyntaxException {
-        URL uri = new URI(url).toURL();
-
-        // Some hosts (for example api.hexot.uk) do not implement HEAD and answer 404/405 for it, so a
-        // HEAD request is only a fast path: if it fails or reports a non-audio type, retry with a
-        // one-byte ranged GET, which every regular file host supports.
-        int code = -1;
-        String message = null;
-        String contentType = null;
-
-        if (!"www.dropbox.com".equals(uri.getHost())) { // Hack for dropbox returning the wrong content type for head requests
-            HttpURLConnection head = openConnection(uri, "HEAD", false);
-            try {
-                code = head.getResponseCode();
-                message = head.getResponseMessage();
-                contentType = head.getContentType();
-            } finally {
-                head.disconnect();
-            }
-        }
-
-        if (code != HttpURLConnection.HTTP_OK || !isValidContentType(contentType)) {
-            HttpURLConnection get = openConnection(uri, "GET", true);
-            try {
-                code = get.getResponseCode();
-                message = get.getResponseMessage();
-                contentType = get.getContentType();
-            } finally {
-                get.disconnect();
-            }
-        }
-
-        if (code != HttpURLConnection.HTTP_OK && code != HttpURLConnection.HTTP_PARTIAL) {
-            throw new IOException(code + " " + message);
-        }
-        if (!isValidContentType(contentType)) {
-            throw new IOException("Unsupported Content-Type: " + contentType);
-        }
-    }
-
-    private static HttpURLConnection openConnection(URL url, String method, boolean ranged) throws IOException {
-        HttpURLConnection connection = (HttpURLConnection) url.openConnection(Proxy.NO_PROXY);
-        connection.setRequestMethod(method);
-        connection.setInstanceFollowRedirects(true);
-        connection.setConnectTimeout(8000);
-        connection.setReadTimeout(8000);
-        for (Map.Entry<String, String> entry : SoundDownloadSource.getDownloadHeaders().entrySet()) {
-            connection.setRequestProperty(entry.getKey(), entry.getValue());
-        }
-        if (ranged) {
-            connection.setRequestProperty("Range", "bytes=0-0");
-        }
-        return connection;
-    }
-
-    private static boolean isValidContentType(@Nullable String contentType) {
-        if (contentType == null) {
-            return false;
-        }
-        return VALID_FORMATS.contains(CONTENT_TYPE_PATTERN.split(contentType.toLowerCase(Locale.ROOT))[0]);
     }
 
     @Override
@@ -326,6 +249,10 @@ public class EtchingMenu extends AbstractContainerMenu implements UrlMenu {
                 }
 
                 TrackData album = recordData;
+                String url = this.url;
+                boolean clientValidated = this.clientValidated;
+                String clientArtist = this.clientArtist;
+                String clientTitle = this.clientTitle;
                 int currentId = this.currentRequestId = this.urlId;
                 this.currentRequest = CompletableFuture.supplyAsync(() -> {
                     ItemStack resultStack;
@@ -354,43 +281,35 @@ public class EtchingMenu extends AbstractContainerMenu implements UrlMenu {
 
                     TrackData[] data = new TrackData[]{album};
 
-                    if (SoundSourceManager.isValidUrl(this.url)) {
-                        try {
-                            if (IGNORE_CACHE) {
-                                DATA_CACHE.invalidateAll();
+                    if (clientValidated) {
+                        // The client already resolved the link, so the server never touches the network.
+                        String resolvedUrl = url;
+                        if (TrackData.isLocalSound(url)) {
+                            try {
+                                resolvedUrl = Identifier.parse(url).toString();
+                            } catch (IdentifierException e) {
+                                ServerPlayNetworking.send((ServerPlayer) this.player, new ClientboundInvalidEtchUrlPacket(e.getMessage()));
+                                throw new CompletionException("Invalid Location", e);
                             }
-                            TrackData[] tracks = DATA_CACHE.get(this.url, () -> SoundSourceManager.resolveTracks(this.url, null, Proxy.NO_PROXY)).join();
-                            if (tracks.length == 1) {
-                                data = tracks;
-                            } else {
-                                resultStack.set(EtchedComponents.ALBUM.get(), tracks[0]);
-                                data = Arrays.copyOfRange(tracks, 1, tracks.length);
-                            }
-                        } catch (Exception e) {
-                            ServerPlayNetworking.send((ServerPlayer) this.player, new ClientboundInvalidEtchUrlPacket(e instanceof CompletionException ? e.getCause().getMessage() : e.getMessage()));
-                            if (e instanceof CompletionException ex) {
-                                throw ex;
-                            }
-                            throw new CompletionException(e);
                         }
-                    } else if (!TrackData.isLocalSound(this.url)) {
-                        try {
-                            checkStatus(this.url);
-                            data[0] = data[0].withUrl(this.url);
-                        } catch (UnknownHostException e) {
-                            ServerPlayNetworking.send((ServerPlayer) this.player, new ClientboundInvalidEtchUrlPacket("Unknown host: " + this.url));
-                            throw new CompletionException("Invalid URL", e);
-                        } catch (Exception e) {
-                            ServerPlayNetworking.send((ServerPlayer) this.player, new ClientboundInvalidEtchUrlPacket(e.getMessage()));
-                            throw new CompletionException("Invalid URL", e);
+                        data[0] = album.withUrl(resolvedUrl);
+                        if (!clientTitle.isEmpty()) {
+                            data[0] = data[0].withTitle(clientTitle);
+                            if (!clientArtist.isEmpty()) {
+                                data[0] = data[0].withArtist(clientArtist);
+                            }
                         }
-                    } else {
+                    } else if (TrackData.isLocalSound(url)) {
                         try {
-                            data[0] = data[0].withUrl(Identifier.parse(this.url).toString());
+                            data[0] = data[0].withUrl(Identifier.parse(url).toString());
                         } catch (IdentifierException e) {
                             ServerPlayNetworking.send((ServerPlayer) this.player, new ClientboundInvalidEtchUrlPacket(e.getMessage()));
                             throw new CompletionException("Invalid Location", e);
                         }
+                    } else {
+                        // Remote links are validated and resolved by the client; the server never touches the network.
+                        ServerPlayNetworking.send((ServerPlayer) this.player, new ClientboundInvalidEtchUrlPacket("Invalid URL"));
+                        throw new CompletionException(new java.io.IOException("Invalid URL"));
                     }
 
                     DyedItemColor discStackColor = discStack.get(DataComponents.DYED_COLOR);
@@ -439,11 +358,26 @@ public class EtchingMenu extends AbstractContainerMenu implements UrlMenu {
 
     @Override
     public void setUrl(String string) {
+        this.setUrl(string, "", "", false);
+    }
+
+    /**
+     * Sets the URL together with the metadata the client resolved for it.
+     *
+     * @param string    The URL to etch
+     * @param artist    The artist resolved on the client, may be empty
+     * @param title     The title resolved on the client, may be empty
+     * @param validated Whether the client already validated the link
+     */
+    public void setUrl(String string, String artist, String title, boolean validated) {
+        this.clientArtist = artist == null ? "" : artist;
+        this.clientTitle = title == null ? "" : title;
+        this.clientValidated = validated;
         if (!Objects.equals(this.url, string)) {
             this.url = string;
             this.urlId++;
             this.urlId %= 1000;
-            this.setupResultSlot();
         }
+        this.setupResultSlot();
     }
 }

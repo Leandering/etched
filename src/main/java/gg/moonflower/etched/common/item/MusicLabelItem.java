@@ -1,9 +1,7 @@
 package gg.moonflower.etched.common.item;
 
-import gg.moonflower.etched.client.screen.EditMusicLabelScreen;
 import gg.moonflower.etched.common.component.MusicLabelComponent;
 import gg.moonflower.etched.core.registry.EtchedComponents;
-import net.minecraft.client.Minecraft;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
@@ -15,6 +13,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import org.jspecify.annotations.Nullable;
+import gg.moonflower.etched.common.ClientBridge;
 
 public class MusicLabelItem extends Item {
 
@@ -23,7 +22,7 @@ public class MusicLabelItem extends Item {
     }
 
     private void openMusicLabelEditScreen(Player player, InteractionHand hand, ItemStack stack) {
-        Minecraft.getInstance().setScreen(new EditMusicLabelScreen(player, hand, stack));
+        ClientBridge.openMusicLabelScreen(player, hand, stack);
     }
 
     @Override

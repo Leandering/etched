@@ -2,7 +2,7 @@ package gg.moonflower.etched.client.screen;
 
 import gg.moonflower.etched.api.record.PlayableRecord;
 import gg.moonflower.etched.api.record.TrackData;
-import gg.moonflower.etched.api.sound.SoundTracker;
+import gg.moonflower.etched.client.sound.SoundTracker;
 import gg.moonflower.etched.common.blockentity.AlbumJukeboxBlockEntity;
 import gg.moonflower.etched.common.menu.AlbumJukeboxMenu;
 import gg.moonflower.etched.common.network.play.SetAlbumJukeboxTrackPacket;

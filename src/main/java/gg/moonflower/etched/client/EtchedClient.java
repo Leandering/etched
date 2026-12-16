@@ -13,12 +13,12 @@ import gg.moonflower.etched.client.screen.EtchingScreen;
 import gg.moonflower.etched.client.screen.RadioScreen;
 import gg.moonflower.etched.client.sound.SoundCache;
 import gg.moonflower.etched.client.color.EtchedItemTint;
+import gg.moonflower.etched.common.ClientBridge;
 import gg.moonflower.etched.common.network.EtchedMessages;
 import gg.moonflower.etched.core.mixin.client.ItemTintSourcesAccessor;
 import gg.moonflower.etched.core.registry.EtchedEntities;
 import gg.moonflower.etched.core.registry.EtchedMenus;
 import gg.moonflower.etched.core.Etched;
-import gg.moonflower.etched.core.EtchedClientEvents;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
@@ -31,6 +31,7 @@ public class EtchedClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        ClientBridge.setHooks(new ClientHooks());
         AlbumCoverCache.init();
         BoomboxTracker.init();
         SoundCache.init();
@@ -50,6 +51,6 @@ public class EtchedClient implements ClientModInitializer {
         ItemTintSourcesAccessor.etched$idMapper().put(Etched.etchedPath("tint"), EtchedItemTint.CODEC);
 
         EtchedClientEvents.register();
-        EtchedMessages.registerClientReceivers();
+        ClientMessages.registerClientReceivers();
     }
 }

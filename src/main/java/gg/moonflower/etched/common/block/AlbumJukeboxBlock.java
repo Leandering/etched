@@ -1,11 +1,8 @@
 package gg.moonflower.etched.common.block;
 
 import com.mojang.serialization.MapCodec;
-import gg.moonflower.etched.api.sound.SoundTracker;
 import gg.moonflower.etched.common.blockentity.AlbumJukeboxBlockEntity;
 import gg.moonflower.etched.core.registry.EtchedBlocks;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -32,6 +29,7 @@ import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jspecify.annotations.Nullable;
+import gg.moonflower.etched.common.ClientBridge;
 
 /**
  * @author Ocelot
@@ -146,10 +144,7 @@ public class AlbumJukeboxBlock extends BaseEntityBlock {
             return;
         }
 
-        // TODO(fabric): vanilla no longer exposes the playing jukebox songs map, so Etched tracks its own sounds
-        Minecraft minecraft = Minecraft.getInstance();
-        SoundInstance sound = SoundTracker.getBlockSound(pos);
-        if (sound != null && minecraft.getSoundManager().isActive(sound)) {
+        if (ClientBridge.isBlockSoundPlaying(pos)) {
             level.addParticle(ParticleTypes.NOTE, pos.getX() + 0.5D, pos.getY() + 1.2D, pos.getZ() + 0.5D, random.nextInt(25) / 24D, 0, 0);
         }
     }

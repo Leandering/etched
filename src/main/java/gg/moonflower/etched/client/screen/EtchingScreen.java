@@ -33,6 +33,13 @@ import net.minecraft.world.item.ItemStack;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import gg.moonflower.etched.api.sound.download.SoundSourceManager;
+import net.minecraft.util.Util;
+import net.minecraft.client.Minecraft;
+import java.io.IOException;
+import java.net.Proxy;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 
 /**
  * @author Jackson
@@ -84,13 +91,56 @@ public class EtchingScreen extends AbstractContainerScreen<EtchingMenu> implemen
         this.menu.addSlotListener(this);
     }
 
+    /**
+     * Resolves the link on the client (including YouTube through the configured resolver) and sends the
+     * result to the server, so etching never depends on the server having internet access.
+     */
+    private void resolveAndSend(String value) {
+        if (value == null || value.isBlank()) {
+            this.invalidReason = "";
+            ClientPlayNetworking.send(new SetUrlPacket(""));
+            return;
+        }
+
+        CompletableFuture.supplyAsync(() -> {
+            if (SoundSourceManager.isValidUrl(value)) {
+                TrackData[] tracks = SoundSourceManager.resolveTracks(value, null, Proxy.NO_PROXY).join();
+                if (tracks.length == 0) {
+                    throw new CompletionException(new IOException("No tracks were found at " + value));
+                }
+                TrackData track = tracks[0];
+                return new SetUrlPacket(value, track.artist(), track.title().getString(), true);
+            }
+            if (!TrackData.isLocalSound(value)) {
+                try {
+                    gg.moonflower.etched.client.sound.ClientUrlCheck.checkStatus(value);
+                } catch (Exception e) {
+                    throw new CompletionException(e);
+                }
+            }
+            return new SetUrlPacket(value, "", "", true);
+        }, Util.nonCriticalIoPool()).whenComplete((packet, throwable) -> Minecraft.getInstance().execute(() -> {
+            if (throwable != null) {
+                Throwable cause = throwable;
+                while (cause instanceof CompletionException && cause.getCause() != null) {
+                    cause = cause.getCause();
+                }
+                this.invalidReason = cause.getMessage() != null && !cause.getMessage().isBlank() ? cause.getMessage() : INVALID_URL.getString();
+                ClientPlayNetworking.send(new SetUrlPacket(""));
+            } else {
+                this.invalidReason = "";
+                ClientPlayNetworking.send(packet);
+            }
+        }));
+    }
+
     @Override
     public void containerTick() {
         if (this.urlTicks > 0) {
             this.urlTicks--;
             if (this.urlTicks <= 0 && !Objects.equals(this.oldUrl, this.url.getValue())) {
                 this.oldUrl = this.url.getValue();
-                ClientPlayNetworking.send(new SetUrlPacket(this.url.getValue()));
+                this.resolveAndSend(this.url.getValue());
             }
         }
     }

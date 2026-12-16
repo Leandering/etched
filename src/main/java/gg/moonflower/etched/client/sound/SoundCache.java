@@ -5,7 +5,7 @@ import com.google.common.cache.CacheBuilder;
 import com.google.gson.*;
 import com.google.gson.reflect.TypeToken;
 import gg.moonflower.etched.api.sound.download.SoundSourceManager;
-import gg.moonflower.etched.api.sound.source.AudioSource;
+import gg.moonflower.etched.client.sound.source.AudioSource;
 import gg.moonflower.etched.api.util.DownloadProgressListener;
 import gg.moonflower.etched.core.Etched;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -147,7 +147,7 @@ public final class SoundCache {
                 try {
                     DOWNLOAD_LOCK.lock();
 
-                    CompletableFuture<AudioSource> future = SoundSourceManager.getAudioSource(url, listener, Minecraft.getInstance().getProxy(), type).handle((source, e) -> {
+                    CompletableFuture<AudioSource> future = ClientSoundSources.getAudioSource(url, listener, Minecraft.getInstance().getProxy(), type).handle((source, e) -> {
                         if (e != null) {
                             if (listener != null) {
                                 listener.onFail();

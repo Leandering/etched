@@ -2,8 +2,8 @@ package gg.moonflower.etched.client.network;
 
 import gg.moonflower.etched.api.record.PlayableRecord;
 import gg.moonflower.etched.api.record.TrackData;
-import gg.moonflower.etched.api.sound.SoundTracker;
-import gg.moonflower.etched.api.sound.StopListeningSound;
+import gg.moonflower.etched.client.sound.SoundTracker;
+import gg.moonflower.etched.client.sound.StopListeningSound;
 import gg.moonflower.etched.client.screen.AlbumJukeboxScreen;
 import gg.moonflower.etched.client.screen.EtchingScreen;
 import gg.moonflower.etched.common.blockentity.AlbumJukeboxBlockEntity;

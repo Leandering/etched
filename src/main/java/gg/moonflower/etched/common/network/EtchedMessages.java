@@ -1,17 +1,15 @@
 package gg.moonflower.etched.common.network;
 
 import gg.moonflower.etched.common.network.play.*;
-import gg.moonflower.etched.client.network.EtchedClientPlayPacketHandler;
 import gg.moonflower.etched.common.network.play.handler.EtchedServerPlayPacketHandler;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
 /**
  * Registers all Etched payloads.
  *
- * <p>Call {@link #init()} from the common mod initializer and {@link #registerClientReceivers()}
- * from the client initializer.</p>
+ * <p>Call {@link #init()} from the common mod initializer. Client-side receivers live in
+ * {@code gg.moonflower.etched.client.ClientMessages}.</p>
  */
 public class EtchedMessages {
 
@@ -54,19 +52,4 @@ public class EtchedMessages {
                 context.server().execute(() -> EtchedServerPlayPacketHandler.handleSetUrl(payload, context.player())));
     }
 
-    /**
-     * Registers all client-side packet receivers. Must only be called from the client initializer.
-     */
-    public static void registerClientReceivers() {
-        ClientPlayNetworking.registerGlobalReceiver(ClientboundInvalidEtchUrlPacket.TYPE, (payload, context) ->
-                context.client().execute(() -> EtchedClientPlayPacketHandler.handleSetInvalidEtch(payload)));
-        ClientPlayNetworking.registerGlobalReceiver(ClientboundPlayBlockMusicPacket.TYPE, (payload, context) ->
-                context.client().execute(() -> EtchedClientPlayPacketHandler.handlePlayBlockMusicPacket(payload)));
-        ClientPlayNetworking.registerGlobalReceiver(ClientboundPlayEntityMusicPacket.TYPE, (payload, context) ->
-                context.client().execute(() -> EtchedClientPlayPacketHandler.handlePlayEntityMusicPacket(payload)));
-        ClientPlayNetworking.registerGlobalReceiver(SetAlbumJukeboxTrackPacket.TYPE, (payload, context) ->
-                context.client().execute(() -> EtchedClientPlayPacketHandler.handleSetAlbumJukeboxTrack(payload)));
-        ClientPlayNetworking.registerGlobalReceiver(SetUrlPacket.TYPE, (payload, context) ->
-                context.client().execute(() -> EtchedClientPlayPacketHandler.handleSetUrl(payload)));
-    }
 }

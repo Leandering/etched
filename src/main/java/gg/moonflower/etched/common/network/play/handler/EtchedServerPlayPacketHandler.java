@@ -8,6 +8,7 @@ import gg.moonflower.etched.common.component.OwnerComponent;
 import gg.moonflower.etched.common.menu.AlbumJukeboxMenu;
 import gg.moonflower.etched.common.menu.UrlMenu;
 import gg.moonflower.etched.common.menu.EditMusicDiscMenu;
+import gg.moonflower.etched.common.menu.EtchingMenu;
 import gg.moonflower.etched.common.network.play.ServerboundApplyDiscDyesPacket;
 import gg.moonflower.etched.common.network.play.ServerboundEditMusicDiscPacket;
 import gg.moonflower.etched.common.network.play.ServerboundEditMusicLabelPacket;
@@ -32,7 +33,9 @@ import java.util.List;
 public class EtchedServerPlayPacketHandler {
 
     public static void handleSetUrl(SetUrlPacket pkt, ServerPlayer player) {
-        if (player.containerMenu instanceof UrlMenu menu) {
+        if (player.containerMenu instanceof EtchingMenu menu) {
+            menu.setUrl(pkt.url(), pkt.artist(), pkt.title(), pkt.validated());
+        } else if (player.containerMenu instanceof UrlMenu menu) {
             menu.setUrl(pkt.url());
         }
     }

@@ -5,6 +5,7 @@ import gg.moonflower.etched.common.component.MusicLabelComponent;
 import gg.moonflower.etched.common.network.EtchedMessages;
 import gg.moonflower.etched.common.sound.download.BandcampSource;
 import gg.moonflower.etched.common.sound.download.SoundCloudSource;
+import gg.moonflower.etched.common.sound.download.YoutubeSource;
 import gg.moonflower.etched.core.registry.EtchedBlocks;
 import gg.moonflower.etched.core.registry.EtchedComponents;
 import gg.moonflower.etched.core.registry.EtchedCreativeTab;
@@ -51,6 +52,7 @@ public class Etched implements ModInitializer {
 
         SoundSourceManager.registerSource(new SoundCloudSource());
         SoundSourceManager.registerSource(new BandcampSource());
+        SoundSourceManager.registerSource(new YoutubeSource());
 
         EtchedMessages.init();
 

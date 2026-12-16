@@ -1,7 +1,6 @@
 package gg.moonflower.etched.common.blockentity;
 
 import gg.moonflower.etched.api.record.PlayableRecord;
-import gg.moonflower.etched.api.sound.SoundTracker;
 import gg.moonflower.etched.common.block.AlbumJukeboxBlock;
 import gg.moonflower.etched.common.menu.AlbumJukeboxMenu;
 import gg.moonflower.etched.core.Etched;
@@ -31,6 +30,7 @@ import net.minecraft.world.phys.AABB;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
+import gg.moonflower.etched.common.ClientBridge;
 
 /**
  * @author Ocelot
@@ -56,7 +56,7 @@ public class AlbumJukeboxBlockEntity extends RandomizableContainerBlockEntity im
     public static void tickClient(Level level, BlockPos pos, BlockState state, AlbumJukeboxBlockEntity entity) {
         if (!entity.loaded) {
             entity.loaded = true;
-            SoundTracker.playAlbum(entity, state, level, pos, false);
+            ClientBridge.playAlbum(entity, state, level, pos, false);
         }
 
         if (entity.isPlaying()) {
@@ -99,7 +99,7 @@ public class AlbumJukeboxBlockEntity extends RandomizableContainerBlockEntity im
             ContainerHelper.loadAllItems(input, this.items);
         }
         if (this.loaded && this.level != null && this.level.isClientSide()) {
-            SoundTracker.playAlbum(this, this.getBlockState(), this.level, this.getBlockPos(), false);
+            ClientBridge.playAlbum(this, this.getBlockState(), this.level, this.getBlockPos(), false);
         }
     }
 
@@ -359,7 +359,7 @@ public class AlbumJukeboxBlockEntity extends RandomizableContainerBlockEntity im
         super.setRemoved();
         // Stop the client sound when the block is broken/replaced instead of letting it play on.
         if (this.level != null && this.level.isClientSide()) {
-            SoundTracker.stopBlockSound(this.worldPosition);
+            ClientBridge.stopBlockSound(this.worldPosition);
         }
     }
 }

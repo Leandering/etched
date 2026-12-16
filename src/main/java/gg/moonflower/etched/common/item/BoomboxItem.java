@@ -1,20 +1,17 @@
 package gg.moonflower.etched.common.item;
 
 import gg.moonflower.etched.api.record.PlayableRecord;
-import gg.moonflower.etched.api.sound.SoundTracker;
+import gg.moonflower.etched.common.ClientBridge;
 import gg.moonflower.etched.common.component.PausedComponent;
 import gg.moonflower.etched.common.component.PlayingRecordComponent;
 import gg.moonflower.etched.common.menu.BoomboxMenu;
 import gg.moonflower.etched.core.Etched;
 import gg.moonflower.etched.core.registry.EtchedComponents;
-import it.unimi.dsi.fastutil.ints.Int2ObjectArrayMap;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.SlotAccess;
 import net.minecraft.world.entity.player.Inventory;
@@ -29,76 +26,14 @@ import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
 import org.jspecify.annotations.Nullable;
 
-import java.util.Map;
 import java.util.function.Consumer;
 
 public class BoomboxItem extends Item implements ContainerItem {
 
-    private static final Map<Integer, ItemStack> PLAYING_RECORDS = new Int2ObjectArrayMap<>();
     private static final Component PAUSE = Component.translatable("item." + Etched.MOD_ID + ".boombox.pause", Component.keybind("key.sneak"), Component.keybind("key.use")).withStyle(ChatFormatting.GRAY);
 
     public BoomboxItem(Properties properties) {
         super(properties);
-    }
-
-    public static void onLivingEntityUpdateClient(LivingEntity entity) {
-        ItemStack newPlayingRecord = ItemStack.EMPTY;
-        boolean paused = false;
-
-        if (entity instanceof Player player && Minecraft.getInstance().getCameraEntity() == entity) {
-            ItemStack carried = player.inventoryMenu.getCarried();
-            if (hasRecord(carried)) {
-                newPlayingRecord = getRecord(carried);
-                paused = carried.has(EtchedComponents.PAUSED.get());
-            }
-        }
-
-        if (newPlayingRecord.isEmpty()) {
-            for (InteractionHand hand : InteractionHand.values()) {
-                ItemStack stack = entity.getItemInHand(hand);
-                if (hasRecord(stack)) {
-                    newPlayingRecord = getRecord(stack);
-                    paused = stack.has(EtchedComponents.PAUSED.get());
-                    break;
-                }
-            }
-        }
-
-        if (entity instanceof Player player && newPlayingRecord.isEmpty() && Minecraft.getInstance().getCameraEntity() == entity) {
-            for (ItemStack stack : player.getInventory().getNonEquipmentItems()) {
-                if (hasRecord(stack)) {
-                    newPlayingRecord = getRecord(stack);
-                    paused = stack.has(EtchedComponents.PAUSED.get());
-                    break;
-                }
-            }
-        }
-
-        updatePlaying(entity, newPlayingRecord, paused);
-    }
-
-    private static void updatePlaying(Entity entity, ItemStack record, boolean paused) {
-        int entityId = entity.getId();
-        ItemStack current = PLAYING_RECORDS.getOrDefault(entityId, ItemStack.EMPTY);
-
-        if (record.isEmpty()) {
-            if (!current.isEmpty()) {
-                SoundTracker.setEntityPaused(entityId, false);
-                SoundTracker.playBoombox(entityId, ItemStack.EMPTY);
-                PLAYING_RECORDS.remove(entityId);
-            }
-            return;
-        }
-
-        if (ItemStack.matches(current, record)) {
-            // Same record: pausing/resuming only toggles the stream, the position is kept.
-            SoundTracker.setEntityPaused(entityId, paused);
-            return;
-        }
-
-        SoundTracker.playBoombox(entityId, record);
-        PLAYING_RECORDS.put(entityId, record);
-        SoundTracker.setEntityPaused(entityId, paused);
     }
 
     // TODO(fabric): NeoForge's Item#onEntityItemUpdate hook has no Fabric equivalent. Boomboxes dropped
@@ -199,7 +134,7 @@ public class BoomboxItem extends Item implements ContainerItem {
      * @return The hand the entity is using or <code>null</code> if no boombox is playing
      */
     public static @Nullable InteractionHand getPlayingHand(LivingEntity entity) {
-        if (!PLAYING_RECORDS.containsKey(entity.getId())) {
+        if (!ClientBridge.isEntitySoundPlaying(entity)) {
             return null;
         }
         for (InteractionHand hand : InteractionHand.values()) {
